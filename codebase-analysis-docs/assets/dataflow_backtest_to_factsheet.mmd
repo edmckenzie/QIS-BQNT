@@ -1,0 +1,36 @@
+```mermaid
+flowchart TD
+  %% Backtesting + reporting: weights/prices -> PortfolioData -> factsheet figures
+
+  prices["Instrument prices\npd.DataFrame(index=datetime, columns=tickers)\nQuantInvestStrats/qis/portfolio/backtester.py"]
+  weights["Strategy weights\nDict | np.ndarray | pd.DataFrame | pd.Series\n(aligned to prices columns)"]
+
+  backtest["qis.portfolio.backtester.backtest_model_portfolio()\nQuantInvestStrats/qis/portfolio/backtester.py"]
+  engine["qis.portfolio.backtester.backtest_rebalanced_portfolio()\n@numba.njit\nQuantInvestStrats/qis/portfolio/backtester.py"]
+
+  pdata["PortfolioData(nav, weights, units, prices, ...)\nQuantInvestStrats/qis/portfolio/portfolio_data.py"]
+  pdata_invariants["PortfolioData.__post_init__()\n(defaults + alignment + derived fields)\nQuantInvestStrats/qis/portfolio/portfolio_data.py"]
+
+  analytics["PortfolioData analytics\n(turnover/costs/attribution/betas/var)\nQuantInvestStrats/qis/portfolio/portfolio_data.py"]
+
+  factsheet["generate_strategy_factsheet()\nQuantInvestStrats/qis/portfolio/reports/strategy_factsheet.py"]
+  figs["List[matplotlib.figure.Figure]\n(typically 1+ pages)"]
+
+  multi["MultiPortfolioData\nQuantInvestStrats/qis/portfolio/multi_portfolio_data.py"]
+  multi_reports["generate_strategy_benchmark_factsheet_plt()\nQuantInvestStrats/qis/portfolio/reports/strategy_benchmark_factsheet.py"]
+  multi_reports2["generate_multi_portfolio_factsheet()\nQuantInvestStrats/qis/portfolio/reports/multi_strategy_factsheet.py"]
+  brinson["Brinson attribution\ncompute_brinson_attribution_table()\nQuantInvestStrats/qis/portfolio/reports/brinson_attribution.py"]
+
+  %% Flow edges
+  prices --> backtest
+  weights --> backtest
+  backtest --> engine
+  engine --> pdata --> pdata_invariants --> analytics
+  pdata --> factsheet --> figs
+
+  pdata --> multi
+  multi --> multi_reports --> figs
+  multi --> multi_reports2 --> figs
+  multi --> brinson
+```
+

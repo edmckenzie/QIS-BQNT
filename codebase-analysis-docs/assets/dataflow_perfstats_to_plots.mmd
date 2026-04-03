@@ -1,0 +1,54 @@
+```mermaid
+flowchart TD
+  %% Asset analytics: prices -> returns/stats -> figures
+
+  prices["Input prices\npd.DataFrame(index=datetime, columns=tickers)\n(e.g. SPY/TLT/...)"]
+
+  to_returns["qis.perfstats.returns.to_returns()\nQuantInvestStrats/qis/perfstats/returns.py"]
+  returns["Returns\npd.DataFrame(index=datetime, columns=tickers)\n(log or relative)"]
+
+  ra_table["qis.perfstats.perf_stats.compute_ra_perf_table()\nQuantInvestStrats/qis/perfstats/perf_stats.py"]
+  ra_table_bm["qis.perfstats.perf_stats.compute_ra_perf_table_with_benchmark()\nQuantInvestStrats/qis/perfstats/perf_stats.py"]
+  perf_params["PerfParams (freq_vol/freq_reg/...)\nQuantInvestStrats/qis/perfstats/config.py"]
+
+  legend_labels["qis.plots.derived.prices.get_performance_labels_for_stats()\nQuantInvestStrats/qis/plots/derived/prices.py"]
+
+  plot_prices["qis.plots.derived.prices.plot_prices()\nQuantInvestStrats/qis/plots/derived/prices.py"]
+  plot_dd["qis.plots.derived.drawdowns.plot_rolling_drawdowns()\nQuantInvestStrats/qis/plots/derived/drawdowns.py"]
+  plot_tuw["qis.plots.derived.drawdowns.plot_rolling_time_under_water()\nQuantInvestStrats/qis/plots/derived/drawdowns.py"]
+  plot_table["qis.plots.derived.perf_table.plot_ra_perf_table()\nQuantInvestStrats/qis/plots/derived/perf_table.py"]
+  plot_table_bm["qis.plots.derived.perf_table.plot_ra_perf_table_benchmark()\nQuantInvestStrats/qis/plots/derived/perf_table.py"]
+
+  base_plot_ts["qis.plots.time_series.plot_time_series()\nQuantInvestStrats/qis/plots/time_series.py"]
+  base_plot_tbl["qis.plots.table.plot_df_table()\nQuantInvestStrats/qis/plots/table.py"]
+
+  regime_cls["BenchmarkReturnsQuantilesRegime\nQuantInvestStrats/qis/perfstats/regime_classifier.py"]
+  regime_shadows["add_bnb_regime_shadows()\n(re-exported from qis.plots.derived.prices)\nQuantInvestStrats/qis/plots/derived/prices.py"]
+
+  %% Flow edges
+  prices --> to_returns --> returns
+  prices --> ra_table
+  prices --> ra_table_bm
+  perf_params --> ra_table
+  perf_params --> ra_table_bm
+
+  ra_table --> legend_labels --> plot_prices
+  prices --> plot_prices
+
+  prices --> plot_dd
+  prices --> plot_tuw
+
+  prices --> plot_table
+  prices --> plot_table_bm
+
+  plot_prices --> base_plot_ts
+  plot_dd --> base_plot_ts
+  plot_tuw --> base_plot_ts
+  plot_table --> base_plot_tbl
+  plot_table_bm --> base_plot_tbl
+
+  regime_cls --> regime_shadows --> plot_prices
+  regime_cls --> regime_shadows --> plot_dd
+  regime_cls --> regime_shadows --> plot_tuw
+```
+

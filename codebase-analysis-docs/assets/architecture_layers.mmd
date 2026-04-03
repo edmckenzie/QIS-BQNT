@@ -1,0 +1,95 @@
+```mermaid
+flowchart LR
+  %% Layered architecture (as described in QuantInvestStrats/README.md)
+
+  subgraph L1["qis.utils (low-level utilities)"]
+    utils_dates["utils/dates.py\n(TimePeriod, schedules, rebalancing indicators)"]
+    utils_annual["utils/annualisation.py\n(annualization factors)"]
+    utils_df["utils/df_*.py\n(pandas helpers: align/resample/group/format)"]
+    utils_generic["utils/generic.py\n(ColVar/ValueType formatting helpers)"]
+  end
+
+  subgraph L2["qis.perfstats (returns + performance stats)"]
+    ps_config["perfstats/config.py\n(PerfParams, PerfStat, ReturnTypes)"]
+    ps_returns["perfstats/returns.py\n(to_returns, returns_to_nav, compute_*return)"]
+    ps_perf["perfstats/perf_stats.py\n(compute_ra_perf_table, drawdowns, regressions)"]
+    ps_regime["perfstats/regime_classifier.py\n(RegimeClassifier + implementations)"]
+  end
+
+  subgraph L3["qis.plots (visualization)"]
+    plots_core["plots/time_series.py + plots/table.py + plots/utils.py\n(core plotting primitives)"]
+    plots_derived["plots/derived/*\n(prices.py, perf_table.py, drawdowns.py, ...)"]
+  end
+
+  subgraph L4["qis.models (statistical models)"]
+    m_ewm["models/linear/ewm.py\n(numba EWM recursion, covar/vol, betas)"]
+    m_roll["models/stats/rolling_stats.py\n(rolling perf stats)"]
+    m_pca["models/linear/pca.py\n(PCA utilities on corr/covar)"]
+  end
+
+  subgraph L5["qis.portfolio (top-level analysis + reporting)"]
+    p_backtester["portfolio/backtester.py\n(backtest_model_portfolio, @njit engine)"]
+    p_pdata["portfolio/portfolio_data.py\n(PortfolioData dataclass + analytics)"]
+    p_mpdata["portfolio/multi_portfolio_data.py\n(MultiPortfolioData for comparisons)"]
+    p_risk["portfolio/risk/*\n(VaR, factor models, risk contributions)"]
+    p_reports["portfolio/reports/*\n(factsheets + Brinson attribution)"]
+  end
+
+  %% Dependencies (directional, not exhaustive)
+  utils_dates --> ps_returns
+  utils_annual --> ps_returns
+  utils_df --> ps_returns
+  utils_generic --> ps_config
+
+  ps_config --> ps_perf
+  ps_returns --> ps_perf
+  ps_returns --> ps_regime
+
+  ps_perf --> plots_derived
+  ps_regime --> plots_derived
+  plots_core --> plots_derived
+
+  m_ewm --> m_roll
+  ps_returns --> m_roll
+
+  m_ewm --> p_risk
+  ps_returns --> p_risk
+  ps_perf --> p_risk
+
+  p_backtester --> p_pdata
+  p_pdata --> p_mpdata
+  p_pdata --> p_reports
+  p_mpdata --> p_reports
+  p_risk --> p_reports
+  plots_derived --> p_reports
+
+  %% Environment + I/O helpers (cross-cutting)
+  subgraph IO["I/O + environment coupling"]
+    settings["qis/settings.yaml\n(local paths + DB URL placeholders)"]
+    local_path["local_path.py\n(reads settings.yaml)"]
+    file_utils["file_utils.py\n(load/save CSV/Excel/Parquet/PDF, path helpers)"]
+    sql_engine["sql_engine.py\n(SQLAlchemy engine + df-dict read/write)"]
+    test_data["test_data.py\n(yfinance download + local CSV cache)"]
+  end
+
+  settings --> local_path --> file_utils
+  settings --> sql_engine
+  local_path --> test_data
+  file_utils --> p_pdata
+
+  %% External deps (non-exhaustive)
+  subgraph EXT["External dependencies (examples)"]
+    ext_yf["yfinance\n(external market data)"]
+    ext_sql["SQLAlchemy + psycopg2\n(database)"]
+    ext_mpl["matplotlib + seaborn\n(plots)"]
+    ext_numba["numba\n(@njit acceleration)"]
+  end
+
+  ext_yf --> test_data
+  ext_yf --> p_reports
+  ext_sql --> sql_engine
+  ext_mpl --> plots_core
+  ext_numba --> m_ewm
+  ext_numba --> p_backtester
+```
+
